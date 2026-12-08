@@ -36,11 +36,16 @@
 - [What this is](#pump-launch-toolkit)
 - [At a glance](#at-a-glance)
 - [Layout](#layout)
+- [System architecture](#system-architecture)
 - [Docs](#docs)
 - [Setup](#setup)
 - [Scripts](#scripts)
 - [Typical launch flow](#typical-launch-flow)
 - [Collecting + auto-collecting](#collecting--auto-collecting)
+- [Consolidating creator vault, creator wallet, and funder](#consolidating-creator-vault-creator-wallet-and-funder)
+- [Sweeper-bot threat model](#sweeper-bot-threat-model)
+- [Rewards distribution](#rewards-distribution)
+- [Funding-source detection](#funding-source-detection)
 - [Environment variables](#environment-variables)
 - [Security notes](#security-notes)
 - [Architecture: why Jito bundles](#architecture-why-jito-bundles)
@@ -97,6 +102,16 @@ Atomic scripts for launching, collecting fees from, and trading pump.fun coins. 
 ├── package.json               npm scripts cover every runnable file
 └── tsconfig.json              Type-checks src/lib/ + tools/
 ```
+
+## System architecture
+
+How the toolkit hangs together: operator, CLI and env, scripts, shared libs, external services.
+
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Atomic toolkit architecture: scripts, libs, tools, and external dependencies" width="1040" />
+</p>
+
+Every script is a single-shot process: it reads env vars, talks to RPC and Jito, and exits. There is no daemon, no database and no shared lock file. The only persistent state is on-chain (your wallets, your coin, your destination).
 
 ## Docs
 
@@ -184,6 +199,68 @@ MIN_COLLECT_SOL=0.05 \
   npm run watch
 ```
 
+## Consolidating creator vault, creator wallet, and funder
+
+`consolidate.js` builds one transaction, sent to Jito as a single-transaction bundle, that sweeps the creator fees waiting on each coin in `MINTS` into the vault, collects the vault into the creator wallet, then drains the creator wallet and the funder into `DESTINATION` (each keeps a small rent buffer). If any instruction fails, the whole transaction reverts and nothing settles. Use it to close out a coin, or as soon as a creator key may be compromised.
+
+<p align="center">
+  <img src="docs/assets/consolidate-flow.svg" alt="Consolidate flow: vault, creator wallet and funder wallet all drain to the destination atomically" width="940" />
+</p>
+
+```bash
+DESTINATION=<your-safe-wallet> \
+FUNDER_SECRET=<base58> \
+CREATOR_SECRET=<base58> \
+MINTS=<mint1>,<mint2> \
+JITO_TIP=0.005 \
+  npm run consolidate
+```
+
+## Sweeper-bot threat model
+
+Sweeper bots watch leaked or shared keys and pull funds within about a slot of any inbound transfer. A collect, wait, transfer flow loses that race every time. The atomic flow makes the race irrelevant: collect and drain are instructions of one transaction, so the SOL never rests at the leaked key.
+
+<p align="center">
+  <img src="docs/assets/threat-model.svg" alt="Side-by-side timeline: a naive two-step collect loses to a sweeper; an atomic single-tx collect leaves the bot empty-handed" width="940" />
+</p>
+
+| Threat | Naive flow | Atomic flow |
+|---|---|---|
+| Leaked creator key | sweeper drains the creator wallet between collect and transfer | SOL never rests in the creator wallet |
+| Token-2022 sweep | sweeper moves tokens out of the buyer ATA | `rescue-tokens.js` bundles the SPL transfer atomically |
+| Front-run on launch | bot inserts between funding and create | shared-blockhash bundle leaves no slot to insert into |
+
+## Rewards distribution
+
+`distribute.js` sweeps and collects the coin's creator fees, swaps `REWARD_PERCENT` (default 80) of the collected SOL to USDC on Jupiter, and airdrops it to holders weighted by `sqrt(balance)`, which dampens whale dominance without shutting out small holders. The curve, dev and treasury wallets are excluded, and so are holders below `MIN_BPS` of supply (default 10, i.e. 0.1%) and holders without a USDC token account. `DRY_RUN=1` prints the plan without sending anything; `EMERGENCY=1 EMERGENCY_TO=<addr>` skips the holder logic and sweeps all USDC to one address.
+
+<p align="center">
+  <img src="docs/assets/distribute-rewards.svg" alt="Sqrt-weighted USDC rewards distribution to holders, with MIN_BPS filter and emergency mode" width="940" />
+</p>
+
+```bash
+CREATOR_SECRET=<base58> \
+MINT=<your-mint> \
+REWARD_PERCENT=50 \
+MIN_BPS=10 \
+DRY_RUN=1 \
+  npm run distribute
+```
+
+## Funding-source detection
+
+`detectSeededByPump` (in [`src/lib/funding-source.ts`](src/lib/funding-source.ts)) pages a wallet's signatures back to its oldest, finds the first inbound SOL transfer, and checks the sender against the pump.fun fee recipient set and migration authority. Useful for forensics, leak attribution, and sanity-checking a fresh creator wallet.
+
+<p align="center">
+  <img src="docs/assets/funding-source-walk.svg" alt="detectSeededByPump signature walk: classify the first inbound funder against the pump.fun fee recipient set" width="940" />
+</p>
+
+```bash
+npm run check-funding -- <wallet-pubkey> [rpc-url]
+# -> Verdict: SEEDED BY PUMP.FUN  /  NOT seeded by pump.fun
+# -> First funder, First funding tx, Slot, Signatures seen
+```
+
 ## Environment variables
 
 Every variable is read from `process.env`; the scripts do not load `.env` themselves. Export them in your shell (`set -a; source .env; set +a`) or pass the file to Node (`node --env-file=.env src/<script>.js`, Node 20.6+). See [`.env.example`](.env.example) for a copy-paste template and [`docs/setup.md`](docs/setup.md#loading-env) for details.
@@ -269,8 +346,13 @@ npm run typecheck      # tsc --noEmit
 | ![ATOMIC logo](docs/assets/atomic-logo.svg) | Animated ATOMIC mark — three orbiting electron rings over a Solana-themed nucleus. |
 | ![Jito bundle flow](docs/assets/jito-bundle-flow.svg) | Funder + Creator → Jito bundle → on-chain atomic create. Same blockhash, one block engine decision. |
 | ![Atomic collect](docs/assets/atomic-collect.svg) | `collectCoinCreatorFee` + drain to destination in a single tx. Sweeper bot is locked out — no slot to insert. |
+| ![Consolidate flow](docs/assets/consolidate-flow.svg) | Vault, creator wallet and funder drain to one destination in a single atomic transaction. |
+| ![Funding-source walk](docs/assets/funding-source-walk.svg) | `detectSeededByPump` walking signatures back to the first inbound SOL and classifying the sender. |
+| ![Rewards distribution](docs/assets/distribute-rewards.svg) | Sqrt-weighted USDC distribution with the `MIN_BPS` filter and `EMERGENCY` mode. |
+| ![Threat model](docs/assets/threat-model.svg) | Naive vs atomic timeline of a leaked-key sweep race. |
+| ![Architecture](docs/assets/architecture.svg) | Operator, CLI and env, scripts, libs, and external services (RPC, Jito, pump.fun, Jupiter). |
 
-All three live under [`docs/assets/`](docs/assets/) as standalone animated SVGs, so they render inline on GitHub and can be embedded into other docs or talks.
+All of them live under [`docs/assets/`](docs/assets/) as standalone animated SVGs, so they render inline on GitHub and can be embedded into other docs or talks.
 
 ## Command cheat-sheet
 
