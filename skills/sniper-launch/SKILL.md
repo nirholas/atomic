@@ -5,7 +5,7 @@ description: Use when the user wants to launch a pump.fun coin AND buy a meaning
 
 # atomic-sniper-launch — atomic launch + dev-buy
 
-The standard `fire-jito.js` flow already supports a same-bundle dev buy via `DEV_BUY_SOL`. This skill is the *strategic* layer: when to use it, what tip values land against sniper bots, how to size the dev buy, and how to detect that you got sniped anyway.
+`fire-jito.js` does not buy; the same-bundle dev buy lives in [`examples/02-launch-with-dev-buy.js`](../../examples/02-launch-with-dev-buy.js), which reads `DEV_BUY_SOL`. This skill is the *strategic* layer: when to use it, what tip values land against sniper bots, how to size the dev buy, and how to detect that you got sniped anyway.
 
 The core insight: pump.fun launches are watched by snipers that wake on the `create` instruction and race to be first into the bonding curve. The only way to guarantee you're first is to be in the same atomic execution as `create` itself. A separate buy tx after `create` — even microseconds later — is racing the sniper at the leader level, not the block engine level, and you will lose more often than not.
 
@@ -68,14 +68,12 @@ NAME="MyCoin" SYMBOL="MEME" \
 FUNDER_SECRET=<base58> CREATOR_SECRET=<base58> \
 JITO_TIP=0.02 \
 DEV_BUY_SOL=1 \
-SLIPPAGE_BPS=2000 \
-  npm run launch
+  node --env-file=.env examples/02-launch-with-dev-buy.js
 ```
 
 Notes on the env vars beyond the standard launch set:
 
 - `DEV_BUY_SOL` — the position size in SOL.
-- `SLIPPAGE_BPS` — pump.fun bonding curve has near-infinite slippage at launch (you're the first buyer). Set high (1000–3000 = 10–30%). The curve will execute close to the floor; high slippage just means you tolerate the unavoidable initial slippage.
 
 ## Verifying you weren't sniped
 

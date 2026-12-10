@@ -20,7 +20,7 @@ npm test                   # vitest run, covers src/lib/
 npm run test:watch         # vitest in watch mode
 ```
 
-CI runs `typecheck` + `test` on Node 20 and 22 for every PR. Local pass != green CI; matrix matters for any code touching newer Node APIs.
+CI runs `typecheck` + `test` on Node 22 and 24 for every PR. Local pass != green CI; matrix matters for any code touching newer Node APIs.
 
 ## What requires special care
 

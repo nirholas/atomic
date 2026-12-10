@@ -71,11 +71,11 @@ solana-keygen pubkey <pubkey>.json
 # Should print the matching pubkey, starting with your prefix
 ```
 
-Use this file as `FUNDER_KEYPAIR` or `CREATOR_KEYPAIR` directly:
+The launch scripts read base58 secrets, so convert the file first (see the JSON to base58 one-liner in [`docs/setup.md`](../docs/setup.md#keypair-formats-base58-vs-json)), then pass it as `CREATOR_SECRET`:
 
 ```bash
-FUNDER_KEYPAIR=./pump6xQwer....json \
-CREATOR_KEYPAIR=./MyCoin8yz....json \
+FUNDER_SECRET=<base58> \
+CREATOR_SECRET=<base58 of MyCoin8yz....json> \
 URI="..." NAME=MyCoin SYMBOL=MEME \
   npm run launch
 ```

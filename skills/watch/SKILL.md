@@ -27,7 +27,7 @@ Skip this skill if the user only wants:
 
 ```bash
 RPC_URL=...                     # paid provider strongly recommended for long-running
-FUNDER_SECRET=<base58>          # or FUNDER_KEYPAIR=./funder.json
+FUNDER_SECRET=<base58>
 CREATOR_PUBKEY=<base58>         # pubkey only; the script doesn't need the secret for polling
 CREATOR_SECRET=<base58>         # needed to sign the collect ix when threshold is met
 MINT=<base58>                   # the pump.fun coin's mint (or MINTS=<a>,<b> for several); its waiting creator fee is swept before each collect
@@ -84,7 +84,7 @@ The script logs every poll cycle, every threshold crossing, and every collect at
 4. Deploy. Logs should show "Polling vault..." every 30s.
 5. After the vault crosses `MIN_COLLECT_SOL`, you should see a "Collecting..." line followed by a Solscan link.
 
-The destination wallet's balance should grow over time. Verify with `npm run check-balances -- <destination>`.
+The destination wallet's balance should grow over time. Verify with `npx tsx tools/check-balances.ts <destination>`.
 
 ## Reference
 

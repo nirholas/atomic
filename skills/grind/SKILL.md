@@ -54,7 +54,7 @@ solana-keygen grind --ends-with sol:1
 solana-keygen grind --starts-with meme:1 --ignore-case
 ```
 
-Output: a `<pubkey>.json` file in the current directory containing the keypair. Move it somewhere safe and reference via `FUNDER_KEYPAIR` / `CREATOR_KEYPAIR`.
+Output: a `<pubkey>.json` file in the current directory containing the keypair. Move it somewhere safe, then convert it to base58 for `FUNDER_SECRET` / `CREATOR_SECRET` (see `docs/setup.md`).
 
 ## JS fallback usage
 
@@ -106,7 +106,7 @@ solana-keygen grind --starts-with MEME:1
 # Wrote keypair to MEMExxxxx.json
 
 # 2. Use it as the creator
-CREATOR_KEYPAIR=./MEMExxxxx.json \
+CREATOR_SECRET=<base58 of MEMExxxxx.json> \
 FUNDER_SECRET=<base58> \
 NAME=MEMEcoin SYMBOL=MEME URI=<from skills/metadata/> \
 JITO_TIP=0.01 \

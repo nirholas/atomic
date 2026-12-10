@@ -72,10 +72,10 @@ solana-keygen new --outfile ./funder-new.json --no-bip39-passphrase
 # Use solana CLI or any wallet UI
 
 # 3. Update .env
-sed -i.bak 's|^FUNDER_SECRET=.*|FUNDER_KEYPAIR=./funder-new.json|' .env
+sed -i.bak "s|^FUNDER_SECRET=.*|FUNDER_SECRET=<base58 of funder-new.json>|" .env
 
 # 4. Confirm scripts work with the new funder against a throwaway operation
-npm run check-balances -- $(solana-keygen pubkey ./funder-new.json)
+npx tsx tools/check-balances.ts $(solana-keygen pubkey ./funder-new.json)
 
 # 5. Delete the old keypair file after confirming everything works
 rm ./funder-old.json

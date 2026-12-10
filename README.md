@@ -1,30 +1,20 @@
-<!--
-   █████╗ ████████╗ ██████╗ ███╗   ███╗██╗ ██████╗
-  ██╔══██╗╚══██╔══╝██╔═══██╗████╗ ████║██║██╔════╝
-  ███████║   ██║   ██║   ██║██╔████╔██║██║██║
-  ██╔══██║   ██║   ██║   ██║██║╚██╔╝██║██║██║
-  ██║  ██║   ██║   ╚██████╔╝██║ ╚═╝ ██║██║╚██████╗
-  ╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝     ╚═╝╚═╝ ╚═════╝
-       all-or-nothing pump.fun launching & fee collection
--->
+# atomic
 
+**atomic is a set of Node.js scripts that launch pump.fun coins, collect creator fees, buy tokens and move balances on Solana by sending each multi-step flow as a single Jito bundle, so it lands all-or-nothing.** It is for coin creators and operators who need funds to never rest in a wallet that a sweeper bot is watching. The npm package name is `pump-launch-toolkit`.
+
+```bash
+git clone https://github.com/nirholas/atomic.git && cd atomic
+npm install
+cp .env.example .env           # fill in RPC_URL, FUNDER_SECRET, CREATOR_SECRET, DESTINATION
+set -a; source .env; set +a    # the scripts read process.env and do not load .env themselves
+npm run sanity                 # read-only pre-flight check, sends no transaction
 ```
-   █████╗ ████████╗ ██████╗ ███╗   ███╗██╗ ██████╗
-  ██╔══██╗╚══██╔══╝██╔═══██╗████╗ ████║██║██╔════╝
-  ███████║   ██║   ██║   ██║██╔████╔██║██║██║
-  ██╔══██║   ██║   ██║   ██║██║╚██╔╝██║██║██║
-  ██║  ██║   ██║   ╚██████╔╝██║ ╚═╝ ██║██║╚██████╗
-  ╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝     ╚═╝╚═╝ ╚═════╝
-       all-or-nothing pump.fun launching & fee collection
-```
+
+Supported on Node.js 22.20+ and 24.5+ (CI runs Node 22 and 24, `.nvmrc` pins 24; those releases bundle OpenSSL 3.5, which negotiates post-quantum hybrid TLS). Every launch, collect and buy script sends real transactions on Solana mainnet. See [Typical launch flow](#typical-launch-flow) and the [FAQ](#faq).
 
 <p align="center">
   <a href="#license"><img alt="License" src="https://img.shields.io/badge/license-all%20rights%20reserved-14F195?style=flat-square"></a>
-  <a href="#setup"><img alt="Node" src="https://img.shields.io/badge/node-%E2%89%A520-9945FF?style=flat-square&logo=node.js&logoColor=white"></a>
-  <img alt="Solana" src="https://img.shields.io/badge/chain-Solana-00C2FF?style=flat-square&logo=solana&logoColor=white">
-  <img alt="Jito" src="https://img.shields.io/badge/bundles-Jito-14F195?style=flat-square">
-  <img alt="pump.fun" src="https://img.shields.io/badge/protocol-pump.fun%20V2-9945FF?style=flat-square">
-  <img alt="Status" src="https://img.shields.io/badge/status-active-14F195?style=flat-square">
+  <a href="#setup"><img alt="Node" src="https://img.shields.io/badge/node-22.20%2B%20%7C%2024.5%2B-9945FF?style=flat-square&logo=node.js&logoColor=white"></a>
 </p>
 
 <p align="center"><i>Atomic create. Atomic collect. No window for a sweeper bot.</i></p>
@@ -33,7 +23,7 @@
 
 ## Table of contents
 
-- [What this is](#pump-launch-toolkit)
+- [What this is](#what-this-is)
 - [At a glance](#at-a-glance)
 - [Layout](#layout)
 - [System architecture](#system-architecture)
@@ -49,31 +39,32 @@
 - [Environment variables](#environment-variables)
 - [Security notes](#security-notes)
 - [Architecture: why Jito bundles](#architecture-why-jito-bundles)
-- [Shared TS helpers (`src/lib/`)](#shared-ts-helpers-srclib)
+- [Shared helpers (`src/lib/`)](#shared-helpers-srclib)
 - [Tests](#tests)
 - [Glossary](#glossary)
 - [Reference docs](#reference-docs)
 - [Visual index](#visual-index)
 - [Command cheat-sheet](#command-cheat-sheet)
+- [FAQ](#faq)
 - [License](#license)
 
 ## At a glance
 
 |     |     |
 | --- | --- |
-| **Atomic launch** | funder pays rent + Jito tip in Tx1, creator signs `createV2` in Tx2 — both land or neither does |
+| **Atomic launch** | funder pays rent + Jito tip in Tx1, creator signs `createV2` in Tx2, so both land or neither does |
 | **Atomic collect** | `collectCoinCreatorFee` + drain to safe wallet in one tx, so a leaked creator key can't be swept |
 | **MEV-aware** | every multi-step money flow runs inside a Jito bundle, so no searcher can interleave |
 | **Tiny surface** | plain CommonJS scripts under [`src/`](src/), TS helpers under [`src/lib/`](src/lib/), read-only CLI tools under [`tools/`](tools/) |
-| **Pure env-driven** | every script is configured with environment variables — copy [`.env.example`](.env.example) and go |
+| **Pure env-driven** | every script is configured with environment variables: copy [`.env.example`](.env.example) and go |
 
 <p align="center">
   <img src="docs/assets/jito-bundle-flow.svg" alt="Jito bundle flow: funder + creator combine into one atomic bundle" width="820" />
 </p>
 
-# pump-launch-toolkit
+## What this is
 
-Atomic scripts for launching, collecting fees from, and trading pump.fun coins. Built around **Jito bundles** for atomicity across multiple txs — useful when:
+Atomic scripts for launching, collecting fees from, and trading pump.fun coins. Built around **Jito bundles** for atomicity across multiple txs. Useful when:
 
 - You need the create tx's fee payer to differ from the wallet supplying the SOL (separate funder vs creator)
 - The creator wallet has a public/shared private key (e.g. multi-sig setup, or you accept other signers exist) and you want every fee collection to atomically move the SOL to a safe wallet on the same tx
@@ -87,10 +78,13 @@ Atomic scripts for launching, collecting fees from, and trading pump.fun coins. 
 .
 ├── src/                       Runnable scripts (CommonJS, run via `node src/<name>.js`)
 │   ├── fire-jito.js, collect-jito.js, …
-│   └── lib/                   Shared TS helpers
+│   └── lib/                   Shared helpers (JS and TS) and their vitest tests
+│       ├── jito.js            Block Engine bundle submit, tip accounts, confirmation polling
+│       ├── transaction.js     version 0 / version 1 transaction builder
+│       ├── launch-options.js  HOLDER_REWARD / CASHBACK handling for the launchers
+│       ├── creator-fee-sweep.js  sweep_creator_fee instructions for the collect scripts
 │       ├── funding-source.ts  detectSeededByPump implementation
-│       ├── programs.ts        Pump.fun program IDs + fee recipients
-│       └── funding-source.test.ts
+│       └── programs.ts        Pump.fun program IDs + fee recipients
 ├── tools/                     Read-only CLI tools (run via tsx)
 │   ├── check-pump-funding.ts  CLI wrapper around detectSeededByPump
 │   ├── sanity-check.ts        Pre-flight env / keypair / balance check
@@ -130,6 +124,8 @@ The [`docs/README.md`](docs/README.md) is the index.
 npm install
 cp .env.example .env
 # fill in .env with your keys and target addresses
+set -a; source .env; set +a   # export it into your shell, the scripts do not read .env themselves
+npm run sanity                # read-only pre-flight check
 ```
 
 ## Scripts
@@ -263,20 +259,20 @@ npm run check-funding -- <wallet-pubkey> [rpc-url]
 
 ## Environment variables
 
-Every variable is read from `process.env`; the scripts do not load `.env` themselves. Export them in your shell (`set -a; source .env; set +a`) or pass the file to Node (`node --env-file=.env src/<script>.js`, Node 20.6+). See [`.env.example`](.env.example) for a copy-paste template and [`docs/setup.md`](docs/setup.md#loading-env) for details.
+Every variable is read from `process.env`; the scripts do not load `.env` themselves. Export them in your shell (`set -a; source .env; set +a`) or pass the file to Node (`node --env-file=.env src/<script>.js`). See [`.env.example`](.env.example) for a copy-paste template and [`docs/setup.md`](docs/setup.md#loading-env) for details.
 
 | Var | Used by | Purpose |
 |---|---|---|
 | `RPC_URL` | all | Solana RPC endpoint. Public mainnet works; Helius/Triton recommended for production. |
 | `FUNDER_SECRET` | most | Base58 secret key of the wallet supplying SOL for rent + tips. |
 | `CREATOR_SECRET` | launch / collect | Base58 secret key of the on-chain creator wallet (the address that appears as creator on pump.fun). |
-| `FUNDER_KEYPAIR` / `CREATOR_KEYPAIR` | most | Alternative to the `*_SECRET` vars: filesystem path to a Solana CLI keypair JSON. |
+| `CREATOR_KEYPAIR` | `distribute.js` | Alternative to `CREATOR_SECRET` for `distribute.js` only: filesystem path to a Solana CLI keypair JSON. Every other script reads the base58 `*_SECRET` variables only. |
 | `DESTINATION` | collect / consolidate / distribute | Safe wallet that drained SOL/tokens settle into. |
 | `CREATOR_PUBKEY` | `watch-collect.js` | Public key to poll for accumulated creator-fee vault balance. |
 | `MINTS` | collect / consolidate / watch-collect | Comma-separated mints the creator launched. Creator fees the new pump.fun trade instructions left on each coin's curve or pool are swept into the vault in the same tx before the collect. `MINT` works for one coin. |
 | `NAME`, `SYMBOL`, `URI` | metadata / launch | Token name, ticker, and metadata URI. |
 | `IMAGE_PATH` | `metadata.js` | Local image to upload to pump.fun IPFS. |
-| `DEV_BUY_SOL` | launch | Optional dev-buy size atomically bundled with the create. `0` to skip. |
+| `DEV_BUY_SOL` | `examples/02-launch-with-dev-buy.js` | Dev-buy size in SOL for that example only. `npm run launch` does not read it and does not buy. |
 | `JITO_TIP` | Jito-bundle scripts | Tip in SOL paid to the Jito block engine. 0.005 is a sane start; raise to 0.01–0.02 in busy markets. |
 | `PRIORITY` | most | Per-CU price in micro-lamports, converted to a total lamport fee at the tx's CU limit. |
 | `PRIORITY_FEE_LAMPORTS` | most | Total priority fee in lamports. Overrides `PRIORITY`. This is the unit transaction v1 charges natively. |
@@ -302,20 +298,22 @@ A pump.fun create instruction has many accounts. Under version 0 it sits near th
 
 Jito bundles solve this: two separate txs that share a blockhash and execute atomically (all-or-nothing) on the block engine. No bot can insert between them. This is the basis of `fire-jito.js`, `collect-jito.js`, `consolidate.js`, `buy-jito.js`, and `rescue-tokens.js`.
 
-## Shared TS helpers ([`src/lib/`](src/lib/))
+## Shared helpers ([`src/lib/`](src/lib/))
 
-The `src/lib/` directory holds a small set of TypeScript helpers shared between [`tools/`](tools/) and (in future) any TS scripts:
+`src/lib/` holds the code shared by the scripts and [`tools/`](tools/):
 
 | Module | Exports | Purpose |
 |---|---|---|
-| [`programs.ts`](src/lib/programs.ts) | `PUMPFUN_FEE_ACCOUNT`, `PUMP_FEE_RECIPIENTS`, `PUMP_FEE_RECIPIENT_SET`, `PUMPFUN_MIGRATION_AUTHORITY` | Canonical pump.fun fee/migration account IDs. |
-| [`funding-source.ts`](src/lib/funding-source.ts) | `detectSeededByPump`, `FundingSourceResult`, `DetectSeededByPumpOptions` | Walks a wallet's signatures to its oldest tx, finds the first inbound SOL transfer, and returns whether the sender was a known pump.fun address. |
-
-The library is consumed by [`tools/check-pump-funding.ts`](tools/check-pump-funding.ts).
+| [`jito.js`](src/lib/jito.js) | `JITO_BUNDLE_URL`, `JITO_TIP_ACCOUNTS`, `randomTipAccount`, `sendBundle`, `waitForSignatures` | Submit base64 bundles to the Jito Block Engine and wait for the signatures to land. |
+| [`transaction.js`](src/lib/transaction.js) | `buildSignedTransaction`, `resolveTransactionVersion`, `resolvePriorityFeeLamports`, `parseComputeUnitLimit`, and others | Build and sign version 0 or version 1 transactions (`TRANSACTION_VERSION`), with priority fee and loaded-accounts limits resolved from env. |
+| [`launch-options.js`](src/lib/launch-options.js) | `resolveLaunchOptions`, `assertLaunchOptionsAllowed`, `describeFeeRecipient`, `parseBooleanFlag` | Parse `HOLDER_REWARD` and refuse `CASHBACK` before a launch bundle is built. |
+| [`creator-fee-sweep.js`](src/lib/creator-fee-sweep.js) | `creatorFeeSweepInstructions`, `readPendingCreatorFees`, `parseMintList`, and others | Build the `sweep_creator_fee` instructions that `MINTS` drives in collect, consolidate and distribute. |
+| [`programs.ts`](src/lib/programs.ts) | `PUMPFUN_FEE_ACCOUNT`, `PUMP_FEE_RECIPIENTS`, `PUMP_FEE_RECIPIENT_SET`, `PUMPFUN_MIGRATION_AUTHORITY` | Canonical pump.fun fee and migration account IDs. |
+| [`funding-source.ts`](src/lib/funding-source.ts) | `detectSeededByPump`, `FundingSourceResult`, `DetectSeededByPumpOptions` | Walks a wallet's signatures to its oldest tx, finds the first inbound SOL transfer, and returns whether the sender was a known pump.fun address. Used by [`tools/check-pump-funding.ts`](tools/check-pump-funding.ts). |
 
 ## Tests
 
-Vitest covers `src/lib/`:
+Vitest covers `src/lib/`, including a regression test that the scripts use the global `fetch`:
 
 ```bash
 npm test               # one-shot
@@ -371,6 +369,44 @@ All of them live under [`docs/assets/`](docs/assets/) as standalone animated SVG
 | Vanity grinder (slow JS) | `npm run grind` |
 
 See [`Scripts`](#scripts) above for the full description of each command, and [`docs/scripts/`](docs/scripts/) for per-script reference pages (env vars, tx layout, signing flow, failure modes).
+
+## FAQ
+
+### What does atomic do that the regular pump.fun SDK does not?
+
+The SDK builds single transactions. atomic sends multi-step flows (fund then create, sweep then collect then drain, buy then transfer) as one Jito bundle or one transaction, so the steps land together or not at all and a bot cannot insert itself between them. See [`FAQ.md`](FAQ.md) for more.
+
+### Why use Jito bundles instead of just a higher priority fee?
+
+A priority fee only helps one transaction win a place in a block. It does not bind several transactions together, so another transaction can land between them. A Jito bundle runs in order and reverts as a whole. The bundle scripts here (`fire-jito.js`, `consolidate.js`, `buy-jito.js`, `rescue-tokens.js`) submit to the Jito Block Engine. `collect-jito.js` and `consolidate.js` each put the whole flow in one transaction and send it as a single-transaction bundle.
+
+### How do I collect pump.fun creator fees to a safe wallet?
+
+Set `DESTINATION`, `FUNDER_SECRET`, `CREATOR_SECRET` and `MINTS`, then run `npm run collect`. One transaction sweeps the creator fee waiting on each coin in `MINTS` into the creator vault, runs `collectCoinCreatorFee`, and transfers the creator wallet's balance to `DESTINATION`, so the SOL never rests at the creator key. `npm run watch` repeats this whenever the vault passes `MIN_COLLECT_SOL` (default 0.05, polled every `POLL_MS`, default 30000).
+
+### What is the difference between the funder and the creator wallet?
+
+The funder pays rent, priority fees and the Jito tip. The creator is the wallet pump.fun shows as the coin's creator and the one that receives creator fees. They can be the same key or different ones. With different keys, `fire-jito.js` sends the funder's rent transfer and the creator's `createV2` in one bundle (the funder sends `RENT_SOL` to the creator, default 0.035 SOL).
+
+### What Jito tip should I use?
+
+`JITO_TIP` defaults to 0.005 SOL in the launch, collect and consolidate scripts. The Block Engine floor is 0.001 SOL, which rarely lands when blocks are contested. If the bundle comes back `Invalid` or never lands, raise it to 0.01 to 0.02 SOL. See [`docs/operations/jito-tips.md`](docs/operations/jito-tips.md).
+
+### Does `npm run launch` also buy the coin (dev buy)?
+
+No. `fire-jito.js` and `fire-atomic-create.js` only create the coin. The launch-plus-dev-buy bundle is the standalone example [`examples/02-launch-with-dev-buy.js`](examples/02-launch-with-dev-buy.js), which is the only file that reads `DEV_BUY_SOL`.
+
+### What do I do if my creator key leaks?
+
+Run `npm run consolidate` with a fresh `DESTINATION`. It collects the vault and drains the creator wallet and the funder into that address in one transaction, so a sweeper watching the leaked key gets no window. Then follow [`docs/runbooks/leaked-key-response.md`](docs/runbooks/leaked-key-response.md).
+
+### How do I load my `.env` file?
+
+The scripts read `process.env` and do not parse `.env` themselves. Run `set -a; source .env; set +a` in your shell first, or use `node --env-file=.env src/<script>.js` for a direct run.
+
+### Can I use, copy or fork this code?
+
+The [LICENSE](LICENSE) is proprietary and all rights are reserved: use, copying, modification and distribution need the owner's written permission. GitHub does not detect it as an open-source license.
 
 ## License
 

@@ -4,6 +4,13 @@ All notable changes to this project will be documented here. Format loosely foll
 
 ## [Unreleased]
 
+### Fixed: six scripts crashed on their first network call
+- **`metadata.js`, `collect-jito.js`, `consolidate.js`, `buy-jito.js`, `rescue-tokens.js` and `distribute.js` failed with `TypeError: fetch is not a function`.** They did `const fetch = require('node-fetch')`, but node-fetch 3 is ESM-only, so on current Node `require` returns the module namespace object instead of the function. They now use the global `fetch` built into Node, and `metadata.js` builds its upload with the built-in `FormData` and `Blob` instead of the `form-data` package. `src/lib/script-fetch.test.ts` fails on the old code and passes on the new.
+- **Docs claimed variables the scripts never read.** `DEV_BUY_SOL` is read only by `examples/02-launch-with-dev-buy.js`, not by `npm run launch`. `FUNDER_KEYPAIR` and `CREATOR_KEYPAIR` are not read by the launch, collect, consolidate, buy or rescue scripts; only `distribute.js` reads `CREATOR_KEYPAIR`. The README, `.env.example`, `SKILL.md`, `llms-full.txt`, the skills and the guides now say so. `npm run check-balances` never existed; the docs now use `npx tsx tools/check-balances.ts`.
+- The README `src/lib/` section listed two of the six helper modules. It now lists all of them.
+- `package.json` gains keywords and an `engines` range that matches CI (Node 22.20+ and 24.5+), and its homepage points at the docs site.
+- The docs site (`docs/`) gains a canonical link, Open Graph and Twitter tags, JSON-LD and a sitemap, and its placeholder cards and getting-started pages are replaced with real content.
+
 ### Fixed: examples load, and the docs say how `.env` is really read
 - **Every example failed to start.** They use `import` and top-level `await` in a CommonJS package and imported `dotenv`, which is not a dependency. `examples/package.json` now marks the folder as ES modules, the `dotenv` imports are gone, and each example runs with `node --env-file=.env examples/<file>.js` (Node 20.6+).
 - **`.env` is not auto-loaded.** The README said variables could come from a `.env` file, and TROUBLESHOOTING, the tutorials index and AGENTS.md said the scripts use `dotenv`. None of that was true. They now describe the three ways that work: inline exports, `set -a; source .env; set +a`, or `node --env-file=.env`.

@@ -36,14 +36,14 @@ cp .env.example .env      # fill in
 # never commit .env
 ```
 
-Required base vars: `RPC_URL`, `FUNDER_SECRET`, `CREATOR_SECRET` (base58) or `FUNDER_KEYPAIR` / `CREATOR_KEYPAIR` (JSON file paths). Per-flow vars listed below. The root `package.json` exposes npm scripts (`npm run launch`, `npm run collect`, etc.) — see `package.json` for the full list.
+Required base vars: `RPC_URL`, `FUNDER_SECRET`, `CREATOR_SECRET` (base58; `distribute.js` also accepts `CREATOR_KEYPAIR` as a JSON file path). Per-flow vars listed below. The root `package.json` exposes npm scripts (`npm run launch`, `npm run collect`, etc.). See `package.json` for the full list.
 
 ## Script index
 
 | Script | Flow | Key env vars |
 |---|---|---|
 | `metadata.js` | Upload token metadata + image to pump.fun IPFS; prints a URI. | `NAME`, `SYMBOL`, `IMAGE_PATH` |
-| `fire-jito.js` | **Jito 2-tx bundle launch.** Funder pays rent + Jito tip in Tx1; creator pays own fee in Tx2 (createV2). On-chain creator = `CREATOR_SECRET`'s pubkey. | `NAME`, `SYMBOL`, `URI`, `FUNDER_SECRET`, `CREATOR_SECRET`, `JITO_TIP`, optional `DEV_BUY_SOL` |
+| `fire-jito.js` | **Jito 2-tx bundle launch.** Funder pays rent + Jito tip in Tx1; creator pays own fee in Tx2 (createV2). On-chain creator = `CREATOR_SECRET`'s pubkey. | `NAME`, `SYMBOL`, `URI`, `FUNDER_SECRET`, `CREATOR_SECRET`, `JITO_TIP` (a launch with a dev buy is `examples/02-launch-with-dev-buy.js`) |
 | `fire-atomic-create.js` | Single-tx create. Fee payer = funder; creator signs but does not pay. No Jito. | Same as above minus `JITO_TIP` |
 | `collect-jito.js` | One-tx atomic creator-fee collect → `DESTINATION`, sweeping each coin's waiting creator fee into the vault first. No window for a competing key-holder. | `DESTINATION`, `FUNDER_SECRET`, `CREATOR_SECRET`, `MINTS` |
 | `watch-collect.js` | Long-running poller; runs `collect-jito` when vault ≥ `MIN_COLLECT_SOL`. | `CREATOR_PUBKEY`, `MINTS`, `MIN_COLLECT_SOL`, `DESTINATION`, secrets |

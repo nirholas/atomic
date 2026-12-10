@@ -31,7 +31,7 @@ Roughly:
 | Cost | Amount |
 |------|--------|
 | pump.fun create rent | ~0.022 SOL |
-| Optional dev-buy | whatever you set in `DEV_BUY_SOL` |
+| Optional dev-buy | only in `examples/02-launch-with-dev-buy.js` (`DEV_BUY_SOL`); `npm run launch` does not buy |
 | Priority fee | `PRIORITY` micro-lamports × CU consumed (~50K-200K CU per tx) |
 | Jito tip | `JITO_TIP` (default 0.005 SOL, recommend 0.01-0.02 in busy markets) |
 | Network fees | ~5000 lamports per tx |

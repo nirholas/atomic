@@ -27,7 +27,7 @@ Rent is *not* a cost in the strict sense — it's locked in an account and refun
 
 ### `fire-jito.js` — launch a coin
 
-Two-tx bundle. Inputs: `JITO_TIP`, `PRIORITY`, `DEV_BUY_SOL`.
+Two-tx bundle. Inputs: `JITO_TIP`, `PRIORITY`. `DEV_BUY_SOL` applies only to `examples/02-launch-with-dev-buy.js`.
 
 | Line item | Amount |
 |---|---|

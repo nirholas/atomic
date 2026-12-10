@@ -8,20 +8,20 @@ This is a security page, but it's organized around concrete keyboard-level pract
 
 ## The two ways to supply a keypair
 
-Every script in this repo accepts either:
+Every script reads a base58 secret; `distribute.js` also accepts a keypair file:
 
 | Form | Env var pattern | Format |
 |---|---|---|
 | **Base58 secret** | `FUNDER_SECRET`, `CREATOR_SECRET` | A single base58 string (the 64-byte secret key encoded). |
-| **Solana CLI keypair file** | `FUNDER_KEYPAIR`, `CREATOR_KEYPAIR` | Path to a `.json` file holding a 64-element byte array. |
+| **Solana CLI keypair file** | `CREATOR_KEYPAIR` (`distribute.js` only) | Path to a `.json` file holding a 64-element byte array. |
 
-The toolkit checks the `*_SECRET` env var first; if absent, falls back to `*_KEYPAIR` file path; if both absent, aborts.
+`distribute.js` reads `CREATOR_SECRET` first and falls back to `CREATOR_KEYPAIR`; every other script reads only the `*_SECRET` variable and aborts when it is missing.
 
 ### Which form to use
 
 | Use case | Recommended form | Why |
 |---|---|---|
-| Interactive scripts on your dev machine | `*_KEYPAIR` file path | Less likely to end up in shell history |
+| Interactive scripts on your dev machine | `CREATOR_KEYPAIR` file path (`distribute.js` only) | Less likely to end up in shell history |
 | CI/CD or hosted scripts | `*_SECRET` via secret manager | Secret manager can rotate without rewriting files |
 | Quick one-shot from a terminal | `*_SECRET` inline | Convenient, but be aware of shell history (see below) |
 

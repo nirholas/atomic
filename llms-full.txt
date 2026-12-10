@@ -197,13 +197,13 @@ All variables can be supplied via shell env or a `.env` file at the repo root. S
 | `RPC_URL` | all | Solana RPC endpoint. Public mainnet works; Helius/Triton recommended for production. |
 | `FUNDER_SECRET` | most | Base58 secret key of the wallet supplying SOL for rent + tips. |
 | `CREATOR_SECRET` | launch / collect | Base58 secret key of the on-chain creator wallet (the address that appears as creator on pump.fun). |
-| `FUNDER_KEYPAIR` / `CREATOR_KEYPAIR` | most | Alternative to the `*_SECRET` vars: filesystem path to a Solana CLI keypair JSON. |
+| `CREATOR_KEYPAIR` | `distribute.js` | Alternative to `CREATOR_SECRET` for `distribute.js` only: filesystem path to a Solana CLI keypair JSON. Every other script reads the base58 `*_SECRET` variables only. |
 | `DESTINATION` | collect / consolidate / distribute | Safe wallet that drained SOL/tokens settle into. |
 | `CREATOR_PUBKEY` | `watch-collect.js` | Public key to poll for accumulated creator-fee vault balance. |
 | `MINTS` | collect / consolidate / watch-collect | Comma-separated mints the creator launched. Creator fees the new pump.fun trade instructions left on each coin's curve or pool are swept into the vault in the same tx before the collect. `MINT` works for one coin. |
 | `NAME`, `SYMBOL`, `URI` | metadata / launch | Token name, ticker, and metadata URI. |
 | `IMAGE_PATH` | `metadata.js` | Local image to upload to pump.fun IPFS. |
-| `DEV_BUY_SOL` | launch | Optional dev-buy size atomically bundled with the create. `0` to skip. |
+| `DEV_BUY_SOL` | `examples/02-launch-with-dev-buy.js` | Dev-buy size in SOL for that example only. `npm run launch` does not read it and does not buy. |
 | `JITO_TIP` | Jito-bundle scripts | Tip in SOL paid to the Jito block engine. 0.005 is a sane start; raise to 0.01-0.02 in busy markets. |
 | `PRIORITY` | most | Per-CU price in micro-lamports, converted to a total lamport fee at the tx's CU limit. |
 | `PRIORITY_FEE_LAMPORTS` | most | Total priority fee in lamports. Overrides `PRIORITY`. This is the unit transaction v1 charges natively. |

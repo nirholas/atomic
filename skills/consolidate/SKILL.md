@@ -31,8 +31,8 @@ Skip this skill if the user only wants:
 
 ```bash
 RPC_URL=...
-FUNDER_SECRET=<base58>          # or FUNDER_KEYPAIR=./funder.json
-CREATOR_SECRET=<base58>         # or CREATOR_KEYPAIR=./creator.json
+FUNDER_SECRET=<base58>
+CREATOR_SECRET=<base58>
 MINT=<base58>                   # the pump.fun coin's mint (or MINTS=<a>,<b>); its waiting creator fee is swept first
 DESTINATION=<base58>            # safe wallet; refuses to run if == funder
 JITO_TIP=0.005                  # raise to 0.01-0.02 in busy markets

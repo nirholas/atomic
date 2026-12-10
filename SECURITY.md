@@ -8,7 +8,7 @@ A Solana keypair JSON (`funder.json`, `mint.json`, etc.) is the **full secret** 
 
 - `*.json` is in [`.gitignore`](.gitignore) by default. The allowlist covers `package.json`, `package-lock.json`, and `tsconfig*.json` only.
 - Never paste a base58 secret into a chat, issue, PR, log, or screenshot. GitHub secret scanning catches some patterns, but key-array JSON and base58 secrets are not always detected.
-- Keep keypair files outside the repo when possible (e.g. `~/.config/solana/`) and point at them via `FUNDER_KEYPAIR=/abs/path` rather than dropping them in the working tree.
+- Keep keypair files outside the repo when possible (e.g. `~/.config/solana/`) and convert to base58 into an environment variable only for the command that needs it (`distribute.js` also takes `CREATOR_KEYPAIR=/abs/path` directly) rather than dropping them in the working tree.
 
 ## If a key is leaked
 

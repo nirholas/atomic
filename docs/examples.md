@@ -1,100 +1,35 @@
 # atomic examples
 
-Atomic pump.fun launch + fee collection + buy/transfer scripts using Jito bundles
+The [`examples/`](https://github.com/nirholas/atomic/tree/main/examples) folder holds eight short, self-contained scripts. Each reads its settings from environment variables and sends real transactions on Solana mainnet, so run them against a throwaway wallet.
 
-## Example 1
+| File | Demonstrates |
+|---|---|
+| `01-basic-launch.js` | Minimal `fire-jito` launch with a single wallet (funder is the creator). |
+| `02-launch-with-dev-buy.js` | Launch plus an atomic dev buy in one bundle. The only file that reads `DEV_BUY_SOL`. |
+| `03-collect-and-drain.js` | One-shot atomic creator-fee collect and drain to a safe wallet. |
+| `04-consolidate-three-wallets.js` | Drain the creator vault, the creator wallet and the funder to one destination. |
+| `05-buy-via-jupiter.js` | Buy a token through Jupiter inside a Jito bundle. |
+| `06-rescue-token2022.js` | Move a Token-2022 balance out of a leaked-key wallet atomically. |
+| `07-distribute-sqrt-weighted.js` | Distribute USDC to holders with sqrt-weighted shares. |
+| `08-watch-collect-alerts.js` | Long-running collect watcher that posts a Telegram alert on each run. |
 
-```text
-█████╗ ████████╗ ██████╗ ███╗   ███╗██╗ ██████╗
-  ██╔══██╗╚══██╔══╝██╔═══██╗████╗ ████║██║██╔════╝
-  ███████║   ██║   ██║   ██║██╔████╔██║██║██║
-  ██╔══██║   ██║   ██║   ██║██║╚██╔╝██║██║██║
-  ██║  ██║   ██║   ╚██████╔╝██║ ╚═╝ ██║██║╚██████╗
-  ╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝     ╚═╝╚═╝ ╚═════╝
-       all-or-nothing pump.fun launching & fee collection
-```
-
-## Example 2
-
-```text
-.
-├── src/                       Runnable scripts (CommonJS, run via `node src/<name>.js`)
-│   ├── fire-jito.js, collect-jito.js, …
-│   └── lib/                   Shared TS helpers
-│       ├── funding-source.ts  detectSeededByPump implementation
-│       ├── programs.ts        Pump.fun program IDs + fee recipients
-│       └── funding-source.test.ts
-├── tools/                     Read-only CLI tools (run via tsx)
-│   ├── check-pump-funding.ts  CLI wrapper around detectSeededByPump
-│   ├── sanity-check.ts        Pre-flight env / keypair / balance check
-│   ├── check-balances.ts      SOL + SPL / Token-2022 balances for a wallet
-│   ├── check-bundle-status.ts Query a Jito bundle by UUID
-│   ├── check-tip-accounts.ts  Diff live Jito tip accounts against the hardcoded list
-│   └── analyze-holders.ts     Holder distribution, concentration, Gini
-├── .env.example               Copy to `.env` and fill in
-├── package.json               npm scripts cover every runnable file
-└── tsconfig.json              Type-checks src/lib/ + tools/
-```
-
-## Example 3
+Run one from the repository root:
 
 ```bash
-npm install
 cp .env.example .env
-# fill in .env with your keys and target addresses
+# edit .env, then:
+node --env-file=.env examples/01-basic-launch.js
 ```
 
-## Example 4
+## Read-only tools
+
+These make no transaction. Run them with `tsx`:
 
 ```bash
+npm run sanity                                           # env, keys, RPC and balance pre-flight
+npm run check-funding -- <wallet> [rpcUrl]               # was this wallet seeded by pump.fun?
 npx tsx tools/check-balances.ts <wallet> [rpcUrl]        # SOL + SPL / Token-2022 balances
 npx tsx tools/check-bundle-status.ts <bundleUuid>        # why a Jito bundle did or did not land
 npx tsx tools/check-tip-accounts.ts                      # drift between live and hardcoded tip accounts
 npx tsx tools/analyze-holders.ts <mint> [rpcUrl]         # holder count, top-N concentration, Gini
 ```
-
-## Example 5
-
-```bash
-# 1. Upload metadata (gets a URI)
-NAME="MyCoin" SYMBOL="MEME" IMAGE_PATH=./logo.png \
-  npm run metadata
-# -> https://ipfs.io/ipfs/<CID>
-
-# 2. Launch via Jito bundle (creator = fee payer of create tx)
-URI="https://ipfs.io/ipfs/<CID>" \
-NAME=MyCoin SYMBOL=MEME \
-FUNDER_SECRET=<base58> \
-CREATOR_SECRET=<base58> \
-JITO_TIP=0.005 \
-  npm run launch
-```
-
-## Example 6
-
-```bash
-# Manual one-shot
-DESTINATION=<your-safe-wallet> \
-FUNDER_SECRET=<base58> \
-CREATOR_SECRET=<base58> \
-  npm run collect
-
-# Long-running watcher (polls every 30s)
-DESTINATION=<your-safe-wallet> \
-FUNDER_SECRET=<base58> \
-CREATOR_SECRET=<base58> \
-CREATOR_PUBKEY=<base58-pubkey> \
-MIN_COLLECT_SOL=0.05 \
-  npm run watch
-```
-
-## Example 7
-
-```bash
-npm test               # one-shot
-npm run test:watch     # watch mode
-npm run typecheck      # tsc --noEmit
-```
-
-
-Every snippet above is taken from the [repository documentation](https://github.com/nirholas/atomic#readme).

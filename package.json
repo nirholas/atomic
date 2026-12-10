@@ -1,13 +1,30 @@
 {
   "name": "pump-launch-toolkit",
   "version": "0.1.0",
-  "description": "Atomic pump.fun launch + fee collection + buy/transfer scripts using Jito bundles",
+  "description": "Node.js scripts that launch pump.fun coins, collect creator fees, buy tokens and move balances on Solana atomically inside Jito bundles.",
+  "keywords": [
+    "pump.fun",
+    "pumpfun",
+    "solana",
+    "jito",
+    "jito-bundles",
+    "creator-fees",
+    "token-launch",
+    "sweeper-bot",
+    "mev",
+    "token-2022",
+    "spl-token",
+    "solana-scripts"
+  ],
   "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22.20.0 <23 || >=24.5.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nirholas/atomic.git"
   },
-  "homepage": "https://github.com/nirholas/atomic#readme",
+  "homepage": "https://nirholas.github.io/atomic/",
   "bugs": {
     "url": "https://github.com/nirholas/atomic/issues"
   },

@@ -15,7 +15,7 @@ Launches a pump.fun coin where the **on-chain creator** (the address Solscan sho
 | `fire-jito.js` | **Two-tx Jito bundle.** Tx1: funder pays rent + Jito tip and transfers rent to creator. Tx2: creator runs `createV2`. Atomic — no bot can insert. On-chain creator = `CREATOR_SECRET` pubkey. |
 | `fire-atomic-create.js` | Single-tx create (no Jito). Funder is the fee payer; creator signs but does not pay. Creator is still on-chain `creator`. Smaller blast radius, no tip cost. |
 
-Pick `fire-jito.js` when you also want a `DEV_BUY_SOL` in the same atomic execution, or when MEV protection matters. Pick `fire-atomic-create.js` otherwise.
+Pick `fire-jito.js` when MEV protection matters. Pick `fire-atomic-create.js` otherwise. Neither script buys: for a launch plus a dev buy in one bundle, adapt [`examples/02-launch-with-dev-buy.js`](../../examples/02-launch-with-dev-buy.js).
 
 ## Setup
 
@@ -37,7 +37,7 @@ NAME="MyCoin" SYMBOL="MEME" IMAGE_PATH=./logo.png \
 # 2a. Jito bundle launch
 URI="https://ipfs.io/ipfs/<CID>" NAME=MyCoin SYMBOL=MEME \
 FUNDER_SECRET=<base58> CREATOR_SECRET=<base58> \
-JITO_TIP=0.005 DEV_BUY_SOL=0 \
+JITO_TIP=0.005 \
   npm run launch
 
 # 2b. OR single-tx create (no Jito)
@@ -49,10 +49,10 @@ FUNDER_SECRET=<base58> CREATOR_SECRET=<base58> \
 ## Env vars
 
 - `RPC_URL` — Solana RPC. Helius/Triton recommended over public mainnet for landing rate.
-- `FUNDER_SECRET` / `CREATOR_SECRET` — base58 secret keys. Or use `FUNDER_KEYPAIR` / `CREATOR_KEYPAIR` for CLI JSON file paths.
+- `FUNDER_SECRET` / `CREATOR_SECRET`: base58 secret keys.
 - `NAME`, `SYMBOL`, `URI` — token identity.
 - `JITO_TIP` — SOL. Default 0.005. Bump to 0.01–0.02 if bundles return `Invalid`.
-- `DEV_BUY_SOL` — optional same-bundle dev buy. 0 to skip.
+- `DEV_BUY_SOL`: read only by `examples/02-launch-with-dev-buy.js`. `npm run launch` ignores it.
 - `PRIORITY` — compute-unit price (microlamports).
 - `HOLDER_REWARD`: `true` launches a holder-reward coin; creator fees go to `holderRewardsPda(mint)` and pump.fun pays them to holders. Refused while the Pump `Global` account has it disabled.
 - `CASHBACK`: rejected. The Pump program 2.0 no longer creates cashback coins (error 6082).

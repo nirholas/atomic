@@ -106,7 +106,7 @@ If the dev buy was included, you should also see a `buy` instruction inside the 
 | `RPC_URL` | yes | — | Helius/Triton preferred |
 | `FUNDER_SECRET` | yes | — | base58 secret key. Pays rent + tip |
 | `CREATOR_SECRET` | yes | — | base58 secret key. On-chain creator |
-| `FUNDER_KEYPAIR` / `CREATOR_KEYPAIR` | alt | — | JSON file paths if you prefer those over base58 |
+| `CREATOR_KEYPAIR` | alt | none | `distribute.js` only: JSON file path instead of `CREATOR_SECRET`. The launch scripts read base58 only. |
 | `NAME`, `SYMBOL`, `URI` | yes | — | Token identity |
 | `JITO_TIP` | no | 0.005 | SOL. Bump if bundles return `Invalid` |
 | `DEV_BUY_SOL` | no | 0 | Same-bundle buy from creator. 0 to skip |

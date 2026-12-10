@@ -64,10 +64,10 @@ The atomic toolkit defaults to option 2 for buys, intentionally — pump-sdk dri
 Your funder doesn't have enough SOL. Check:
 
 ```bash
-npm run check-balances -- <funder-pubkey>
+npx tsx tools/check-balances.ts <funder-pubkey>
 ```
 
-For a launch you need: rent (~0.022) + `DEV_BUY_SOL` + priority fee + Jito tip + 5K lamports network fee × 2 txs.
+For a launch you need: rent (~0.022) + priority fee + Jito tip + 5K lamports network fee × 2 txs.
 
 ## RPC errors
 
@@ -106,7 +106,7 @@ The secret string isn't a valid base58-encoded 64-byte Solana secret. Common cau
 
 1. **You exported a public key** (32 bytes) instead of a secret (64 bytes including pubkey).
 2. **Phantom export** includes a header you need to strip. Use Phantom → Settings → Show Private Key.
-3. **You pasted a JSON array** (Solana CLI format). Use `FUNDER_KEYPAIR=./funder.json` instead of `FUNDER_SECRET`.
+3. **You pasted a JSON array** (Solana CLI format). The scripts read base58 only. Convert the file first with the `bs58.encode` one-liner in [`docs/setup.md`](docs/setup.md#keypair-formats-base58-vs-json).
 
 ### `"Permission denied" reading keypair JSON`
 

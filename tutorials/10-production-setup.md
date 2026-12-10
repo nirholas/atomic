@@ -86,7 +86,7 @@ If the watcher host is fully owned, attacker drains funder + current vault befor
 
 ### Don't bundle the keys
 
-Some users put `FUNDER_KEYPAIR` + `CREATOR_KEYPAIR` + `DESTINATION_KEYPAIR` in the same `.env` file on the same host. **Don't.** The destination keypair has no business being on the watcher host at all — only the pubkey is needed there.
+Some users put the funder secret, the creator secret and the destination secret in the same `.env` file on the same host. **Don't.** The destination secret has no business being on the watcher host at all, only the pubkey is needed there.
 
 ## Process supervision for `watch-collect.js`
 

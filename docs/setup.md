@@ -15,7 +15,7 @@ Everything you need before running any of the scripts.
 
 ## Install
 
-Node 20 or newer. Then:
+Node.js 22.20+ or 24.5+ (CI runs Node 22 and 24). Then:
 
 ```bash
 git clone https://github.com/nirholas/atomic.git
@@ -78,21 +78,20 @@ FUNDER_SECRET=<base58 secret>
 CREATOR_SECRET=<base58 secret>
 ```
 
-…or filesystem paths to Solana CLI keypair JSONs:
+…or, for `distribute.js` only, a filesystem path to a Solana CLI keypair JSON:
 
 ```env
-FUNDER_KEYPAIR=./funder.json
-CREATOR_KEYPAIR=./creator.json
+CREATOR_KEYPAIR=./creator.json   # distribute.js only
 ```
 
-Most scripts read `*_SECRET` directly via `bs58.decode`. The TS helpers and `distribute.js` accept either form. See [Keypair formats](#keypair-formats-base58-vs-json).
+Every script reads `*_SECRET` directly via `bs58.decode`. Only `distribute.js` also accepts a keypair file, through `CREATOR_KEYPAIR`. See [Keypair formats](#keypair-formats-base58-vs-json).
 
 ### Per-flow
 
 | Var | Used by | Notes |
 |---|---|---|
 | `NAME`, `SYMBOL`, `URI` | metadata / launch | `URI` is the output of [`metadata.js`](scripts/metadata.md). |
-| `DEV_BUY_SOL` | launch | Currently unused by the bundled scripts (no dev buy implementation); reserved for future. |
+| `DEV_BUY_SOL` | `examples/02-launch-with-dev-buy.js` | Read by that example only. The bundled `npm run` scripts do not buy at launch. |
 | `JITO_TIP` | every Jito-bundle script | SOL. 0.005 is a sane starting bid. |
 | `PRIORITY` | every script | Per-CU price in micro-lamports. 2,000,000 = 0.002 lamports/CU, converted to a total lamport fee at the tx's CU limit. |
 | `PRIORITY_FEE_LAMPORTS` | every script | Total priority fee in lamports. Overrides `PRIORITY`. Transaction v1 charges a total, not a per-CU price. |
