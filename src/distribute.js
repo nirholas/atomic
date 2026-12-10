@@ -25,7 +25,6 @@
 const fs = require('fs');
 const bs58mod = require('bs58');
 const bs58decode = bs58mod.default ? bs58mod.default.decode : bs58mod.decode;
-const fetch = require('node-fetch');
 const {
   Connection, Keypair, PublicKey, TransactionMessage, VersionedTransaction,
   ComputeBudgetProgram,

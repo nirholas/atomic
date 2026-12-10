@@ -3,12 +3,11 @@
 //   node metadata.js                    # uses defaults below, generates a 1x1 PNG placeholder
 //   IMAGE_PATH=./logo.png node metadata.js
 //
-// Prints the metadataUri to stdout, which you feed into launch.js as --uri.
+// Prints the metadataUri to stdout. Pass it to the launchers as URI.
+// Uses the global fetch, FormData and Blob built into Node 18+.
 
 const fs = require('fs');
 const path = require('path');
-const FormData = require('form-data');
-const fetch = require('node-fetch');
 
 const NAME        = process.env.NAME        || 'MyCoin';
 const SYMBOL      = process.env.SYMBOL      || 'MEME';
@@ -31,9 +30,9 @@ const ONE_PX_TRANSPARENT_PNG = Buffer.from(
 async function main() {
   const form = new FormData();
   if (IMAGE_PATH) {
-    form.append('file', fs.createReadStream(IMAGE_PATH), { filename: path.basename(IMAGE_PATH) });
+    form.append('file', new Blob([fs.readFileSync(IMAGE_PATH)]), path.basename(IMAGE_PATH));
   } else {
-    form.append('file', ONE_PX_TRANSPARENT_PNG, { filename: 'placeholder.png', contentType: 'image/png' });
+    form.append('file', new Blob([ONE_PX_TRANSPARENT_PNG], { type: 'image/png' }), 'placeholder.png');
   }
   form.append('name', NAME);
   form.append('symbol', SYMBOL);
@@ -46,7 +45,6 @@ async function main() {
   const res = await fetch('https://pump.fun/api/ipfs', {
     method: 'POST',
     body: form,
-    headers: form.getHeaders(),
   });
   if (!res.ok) {
     const txt = await res.text();
